@@ -2,8 +2,6 @@
 
 A laptop-first, 100% client-side web application for AI-assisted home bike fitting. Works **with** an indoor trainer (live webcam or uploaded video) and **without** a trainer (static side-profile photos taken while leaning against a wall).
 
-> Note: This repository also includes a standalone **[FIT → CSV Converter](./fit-to-csv/README.md)** app inside the `fit-to-csv/` folder.
-
 ## Features
 
 - **100% Browser-Based Pose Detection:** Uses `@mediapipe/tasks-vision` (`PoseLandmarker`) with local WebAssembly binaries under `public/mediapipe/wasm/` (zero backend uploads). Falls back to editable template landmarks if the model cannot load offline.
@@ -65,6 +63,5 @@ Open the local URL printed in the terminal (typically `http://localhost:5173/`).
 │   ├── engine/              # Biomechanics math, demo sample, storage, stroke analyzer
 │   ├── services/            # MediaPipe PoseLandmarker wrapper
 │   └── types/               # Shared TypeScript interfaces
-├── fit-to-csv/              # Standalone FIT → CSV converter web app
 └── package.json
 ```

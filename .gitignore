@@ -1,10 +1,8 @@
 # Dependencies
 node_modules/
-fit-to-csv/node_modules/
 
 # Build output
 dist/
-fit-to-csv/dist/
 
 # TypeScript build cache
 *.tsbuildinfo
