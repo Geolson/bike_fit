@@ -48,10 +48,25 @@ Open the local URL printed in the terminal (typically `http://localhost:5173/`).
 - `@mediapipe/tasks-vision` (WASM/WebGL)
 - Vitest
 
+## Privacy & Offline Caching
+
+- **100% Local Processing:** All photos, videos, live webcam frames, pose inference, rider profiles, and fit sessions stay strictly on your device—nothing is ever uploaded to any server.
+- **Zero External Network Calls:** Both the MediaPipe WASM runtime (`public/mediapipe/wasm/`) and the pose model (`public/mediapipe/models/pose_landmarker_lite.task`, ~5.5 MB) are bundled directly with the app—no third-party CDN calls at runtime.
+- **Local Browser Cache:** On first load, the app caches its assets, WASM runtime, and pose model inside your browser using the Cache API (`rollfit-local-ai-cache-v1`) and a same-origin service worker (`public/sw.js`) so subsequent visits run completely offline.
+- **Strict Content Security Policy (CSP):** `index.html` enforces `connect-src 'self' data: blob:` and `referrer="no-referrer"` so the browser itself blocks outbound tracking or data exfiltration.
+
+## GitHub Pages Deployment
+
+This repo includes `.github/workflows/deploy.yml`, `public/.nojekyll`, and `base: './'` in `vite.config.ts`.
+
+1. Push to `master` (or `main`) on GitHub.
+2. Open **Settings → Pages** in your GitHub repository.
+3. Under **Build and deployment → Source**, select **GitHub Actions**.
+4. Your site will automatically build, run tests, and deploy to `https://<username>.github.io/<repo-name>/` *(free GitHub Pages requires a public repository; private repos can use Vercel or Netlify)*.
+
 ## Notes
 
-- `public/mediapipe/wasm/` contains local MediaPipe WASM files (~32 MB total across 3 `.wasm` files, each ~10–11 MB — within GitHub's 100 MB per-file limit).
-- The `pose_landmarker_lite.task` model file is fetched from Google Cloud Storage at runtime on first AI pose detection; when offline, manual landmark placement remains available.
+- `public/mediapipe/` contains the local MediaPipe WASM files (~32 MB) and `pose_landmarker_lite.task` (~5.5 MB). Every file is well under GitHub's 100 MB per-file limit.
 - `package.json` uses `@rollup/wasm-node` via `overrides` so Vite and Vitest run cleanly on Windows systems where unsigned native `.node` binaries are restricted by Application Control policies.
 
 ## Project Structure
