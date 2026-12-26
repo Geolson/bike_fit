@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+fit-to-csv/node_modules/
+
+# Build output
+dist/
+fit-to-csv/dist/
+
+# TypeScript build cache
+*.tsbuildinfo
+
+# Logs & local env
+*.log
+npm-debug.log*
+.env
+.env.local
+.env.*.local
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
