@@ -329,6 +329,7 @@ export const PoseCanvas: React.FC<PoseCanvasProps> = ({
         const torsoColor = statusColor(angles.torsoAngle.status);
         const shoulderColor = statusColor(angles.shoulderAngle.status);
         const elbowColor = statusColor(angles.elbowBend.status);
+        const ankleColor = statusColor(angles.ankleAngle.status);
 
         // Horizontal reference ray at Hip for Torso Angle
         const dir = facing === 'right' ? 1 : -1;
@@ -351,6 +352,7 @@ export const PoseCanvas: React.FC<PoseCanvasProps> = ({
         drawAngleArc(ctx, kn, hip, an, 38, kneeColor);
         drawAngleArc(ctx, sh, hip, el, 34, shoulderColor);
         drawAngleArc(ctx, el, sh, wr, 28, elbowColor);
+        drawAngleArc(ctx, an, kn, toe, 24, ankleColor);
 
         // Limb Segments
         const drawBone = (a: Point2D, b: Point2D, color: string, width = 4) => {
@@ -375,7 +377,7 @@ export const PoseCanvas: React.FC<PoseCanvasProps> = ({
         drawBone(hip, sh, torsoColor, 4.5);
         drawBone(hip, kn, kneeColor, 4.5);
         drawBone(kn, an, kneeColor, 4.5);
-        drawBone(an, toe, '#38bdf8', 3.5);
+        drawBone(an, toe, ankleColor, 3.5);
         drawBone(sh, el, shoulderColor, 4);
         drawBone(el, wr, elbowColor, 4);
 
@@ -450,6 +452,13 @@ export const PoseCanvas: React.FC<PoseCanvasProps> = ({
           el.y + 18,
           `Elbow ${angles.elbowBend.valueDeg}°`,
           elbowColor,
+        );
+        drawPill(
+          ctx,
+          an.x - dir * 54,
+          an.y - 6,
+          `Ankle ${angles.ankleAngle.valueDeg}°`,
+          ankleColor,
         );
 
         // Draggable Joint Nodes

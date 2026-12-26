@@ -115,6 +115,15 @@ export interface PoseDetectionOutput {
   inferredFacing: FacingDirection;
 }
 
+export async function detectRawLandmarksFromImage(
+  image: HTMLImageElement | HTMLCanvasElement,
+): Promise<{ x: number; y: number; z?: number; visibility?: number }[] | null> {
+  const landmarker = await getImagePoseLandmarker();
+  const result = landmarker.detect(image);
+  if (!result.landmarks || result.landmarks.length === 0) return null;
+  return result.landmarks[0];
+}
+
 export async function detectPoseFromImage(
   image: HTMLImageElement | HTMLCanvasElement,
   sidePreference: 'auto' | 'left' | 'right' = 'auto',

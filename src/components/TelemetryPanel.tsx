@@ -21,6 +21,8 @@ import type {
   RiderProfile,
 } from '../types/fit';
 import { RiderBikeSetupForm } from './RiderBikeSetupForm';
+import { GeometryComparatorCard } from './GeometryComparatorCard';
+import { SymmetryCheckCard } from './SymmetryCheckCard';
 
 export type RightPanelTab = 'telemetry' | 'setup' | 'compare';
 
@@ -77,6 +79,7 @@ const ANGLE_ORDER: AngleKey[] = [
   'hipAngle',
   'shoulderAngle',
   'elbowBend',
+  'ankleAngle',
 ];
 
 export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
@@ -105,6 +108,7 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
 }) => {
   const [compareAId, setCompareAId] = React.useState<string>('');
   const [compareBId, setCompareBId] = React.useState<string>('');
+  const [sliderPct, setSliderPct] = React.useState<number>(50);
 
   React.useEffect(() => {
     if (sessions.length >= 2) {
@@ -168,20 +172,23 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
       {/* Scrollable Content */}
       <div className="flex-1 overflow-y-auto p-3.5 space-y-3.5">
         {activeTab === 'setup' && (
-          <RiderBikeSetupForm
-            riders={riders}
-            bikes={bikes}
-            activeRider={activeRider}
-            activeBike={activeBike}
-            onSelectRider={onSelectRider}
-            onUpdateRider={onUpdateRider}
-            onAddRider={onAddRider}
-            onDeleteRider={onDeleteRider}
-            onSelectBike={onSelectBike}
-            onUpdateBike={onUpdateBike}
-            onAddBike={onAddBike}
-            onDeleteBike={onDeleteBike}
-          />
+          <div className="space-y-4">
+            <RiderBikeSetupForm
+              riders={riders}
+              bikes={bikes}
+              activeRider={activeRider}
+              activeBike={activeBike}
+              onSelectRider={onSelectRider}
+              onUpdateRider={onUpdateRider}
+              onAddRider={onAddRider}
+              onDeleteRider={onDeleteRider}
+              onSelectBike={onSelectBike}
+              onUpdateBike={onUpdateBike}
+              onAddBike={onAddBike}
+              onDeleteBike={onDeleteBike}
+            />
+            <GeometryComparatorCard activeBike={activeBike} />
+          </div>
         )}
 
         {activeTab === 'telemetry' && (
@@ -461,6 +468,7 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
                 </div>
               </>
             )}
+            <SymmetryCheckCard />
           </>
         )}
 
@@ -511,6 +519,45 @@ export const TelemetryPanel: React.FC<TelemetryPanelProps> = ({
                     </select>
                   </label>
                 </div>
+
+                {sessionA && sessionB && sessionA.snapshotDataUrl && sessionB.snapshotDataUrl && (
+                  <div className="rounded-xl border border-slate-800 bg-[#0d1420] p-2.5 space-y-2">
+                    <div className="flex items-center justify-between text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
+                      <span>Before / After Overlay Slider</span>
+                      <span className="tabular-nums text-cyan-300">{sliderPct}%</span>
+                    </div>
+                    <div className="relative aspect-video w-full rounded-lg overflow-hidden bg-slate-950 border border-slate-800">
+                      <img
+                        src={sessionB.snapshotDataUrl}
+                        alt="After Fit"
+                        className="absolute inset-0 w-full h-full object-contain"
+                      />
+                      <div
+                        className="absolute inset-0 overflow-hidden"
+                        style={{ width: `${sliderPct}%` }}
+                      >
+                        <img
+                          src={sessionA.snapshotDataUrl}
+                          alt="Before Fit"
+                          className="w-full h-full object-contain"
+                          style={{ width: '100%', maxWidth: 'none' }}
+                        />
+                      </div>
+                      <div
+                        className="absolute top-0 bottom-0 w-0.5 bg-cyan-400 pointer-events-none"
+                        style={{ left: `${sliderPct}%` }}
+                      />
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={sliderPct}
+                      onChange={(e) => setSliderPct(Number(e.target.value))}
+                      className="w-full accent-cyan-400 cursor-pointer"
+                    />
+                  </div>
+                )}
 
                 {sessionA && sessionB && (
                   <div className="rounded-xl border border-slate-800 bg-[#0d1420] overflow-hidden">

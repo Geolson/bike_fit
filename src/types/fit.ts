@@ -56,7 +56,8 @@ export type AngleKey =
   | 'hipAngle'
   | 'torsoAngle'
   | 'shoulderAngle'
-  | 'elbowBend';
+  | 'elbowBend'
+  | 'ankleAngle';
 
 export type AngleStatus = 'optimal' | 'borderline' | 'out_of_range';
 
@@ -110,7 +111,30 @@ export interface FitSession {
   angles: Record<AngleKey, JointAngleMetric>;
   kops: KopsResult | null;
   recommendations: FitRecommendation;
+  /** Optional compressed data URL snapshot for Before/After slider & PDF report */
+  snapshotDataUrl?: string;
   notes?: string;
+}
+
+export interface SymmetryMetrics {
+  hipTiltDeg: number;
+  shoulderTiltDeg: number;
+  leftKneeTrackingOffset: number;
+  rightKneeTrackingOffset: number;
+  hipStatus: AngleStatus;
+  shoulderStatus: AngleStatus;
+  kneeTrackingStatus: AngleStatus;
+  summary: string;
+}
+
+export interface GeometryComparisonResult {
+  currentEffectiveStackMm: number;
+  currentEffectiveReachMm: number;
+  candidateStackDeltaMm: number;
+  candidateReachDeltaMm: number;
+  suggestedSpacersMm: number;
+  suggestedStemMm: number;
+  assessment: string;
 }
 
 export interface AppPersistedState {

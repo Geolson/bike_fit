@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   calculateTorsoAngleDeg,
   calculateVertexAngleDeg,
+  compareBikeGeometry,
   computeBaselineSaddleDelta,
+  computeFrontBackSymmetry,
   computeJointAngles,
   computeKops,
   computeLeMondSaddleHeightMm,
@@ -206,5 +208,41 @@ describe('Millimeter delta engine (generateFitRecommendations)', () => {
     const rec = generateFitRecommendations(uprightAngles, { ...baseRider, goal: 'aero' }, zeroSpacerBike);
     expect(rec.recommendedSpacerStackMm).toBeGreaterThanOrEqual(0);
     expect(rec.spacerDeltaMm).toBeGreaterThanOrEqual(-5);
+  });
+});
+
+describe('Geometry comparator, ankle angle & symmetry', () => {
+  it('computes ankle/cleat angle inside joint angles', () => {
+    const demo = getDemoSampleData();
+    const angles = computeJointAngles(demo.bdcLandmarks, demo.facing, 'all_round', 'moderate', demo.aspectRatio);
+    expect(angles.ankleAngle.valueDeg).toBeGreaterThan(60);
+    expect(angles.ankleAngle.valueDeg).toBeLessThan(160);
+  });
+
+  it('compares current bike against candidate frame stack & reach', () => {
+    const cmp = compareBikeGeometry(baseBike, 560, 396);
+    expect(cmp.candidateStackDeltaMm).toBe(-15);
+    expect(cmp.candidateReachDeltaMm).toBe(10);
+    expect(cmp.suggestedSpacersMm).toBe(35);
+    expect(cmp.suggestedStemMm).toBe(100);
+  });
+
+  it('computes level symmetry metrics from balanced front/rear landmarks', () => {
+    const lm = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5 }));
+    lm[11] = { x: 0.4, y: 0.2 };
+    lm[12] = { x: 0.6, y: 0.2 };
+    lm[23] = { x: 0.42, y: 0.5 };
+    lm[24] = { x: 0.58, y: 0.5 };
+    lm[25] = { x: 0.42, y: 0.7 };
+    lm[26] = { x: 0.58, y: 0.7 };
+    lm[27] = { x: 0.42, y: 0.9 };
+    lm[28] = { x: 0.58, y: 0.9 };
+
+    const sym = computeFrontBackSymmetry(lm, 16 / 9);
+    expect(sym).not.toBeNull();
+    expect(sym!.hipTiltDeg).toBe(0);
+    expect(sym!.shoulderTiltDeg).toBe(0);
+    expect(sym!.hipStatus).toBe('optimal');
+    expect(sym!.kneeTrackingStatus).toBe('optimal');
   });
 });

@@ -186,6 +186,7 @@ export function analyzePedalStrokes(
     'torsoAngle',
     'shoulderAngle',
     'elbowBend',
+    'ankleAngle',
   ];
 
   for (const key of angleKeys) {

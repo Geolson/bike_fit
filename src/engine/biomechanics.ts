@@ -6,12 +6,14 @@ import type {
   FacingDirection,
   FitRecommendation,
   FlexibilityScore,
+  GeometryComparisonResult,
   JointAngleMetric,
   KopsResult,
   Point2D,
   PoseLandmarks,
   RiderProfile,
   RidingGoal,
+  SymmetryMetrics,
 } from '../types/fit';
 
 export interface TargetWindow {
@@ -121,6 +123,7 @@ export function getTargetWindows(
       torsoAngle: { min: 48, max: 55 },
       shoulderAngle: { min: 82, max: 95 },
       elbowBend: { min: 15, max: 25 },
+      ankleAngle: { min: 92, max: 112 },
     },
     all_round: {
       kneeExtension: { min: 142, max: 149 },
@@ -128,6 +131,7 @@ export function getTargetWindows(
       torsoAngle: { min: 42, max: 48 },
       shoulderAngle: { min: 80, max: 94 },
       elbowBend: { min: 15, max: 25 },
+      ankleAngle: { min: 92, max: 114 },
     },
     aero: {
       kneeExtension: { min: 143, max: 150 },
@@ -135,6 +139,7 @@ export function getTargetWindows(
       torsoAngle: { min: 35, max: 42 },
       shoulderAngle: { min: 80, max: 92 },
       elbowBend: { min: 15, max: 25 },
+      ankleAngle: { min: 92, max: 116 },
     },
   };
 
@@ -155,6 +160,7 @@ export function getTargetWindows(
     },
     shoulderAngle: { ...base.shoulderAngle },
     elbowBend: { ...base.elbowBend },
+    ankleAngle: { ...base.ankleAngle },
   };
 }
 
@@ -191,6 +197,7 @@ export function computeJointAngles(
   const shoulderRaw = calculateVertexAngleDeg(landmarks.hip, landmarks.shoulder, landmarks.elbow, aspectRatio);
   const elbowInterior = calculateVertexAngleDeg(landmarks.shoulder, landmarks.elbow, landmarks.wrist, aspectRatio);
   const elbowBendRaw = Math.max(0, 180 - elbowInterior);
+  const ankleRaw = calculateVertexAngleDeg(landmarks.knee, landmarks.ankle, landmarks.toe, aspectRatio);
 
   const round1 = (n: number) => Number(n.toFixed(1));
 
@@ -199,6 +206,7 @@ export function computeJointAngles(
   const torsoVal = round1(torsoRaw);
   const shoulderVal = round1(shoulderRaw);
   const elbowVal = round1(elbowBendRaw);
+  const ankleVal = round1(ankleRaw);
 
   return {
     kneeExtension: {
@@ -245,6 +253,15 @@ export function computeJointAngles(
       targetMax: targets.elbowBend.max,
       status: classifyAngleStatus(elbowVal, targets.elbowBend, 4),
       description: 'Flexion away from straight arm (Shoulder → Elbow → Wrist).',
+    },
+    ankleAngle: {
+      key: 'ankleAngle',
+      label: 'Ankle / Cleat Angle',
+      valueDeg: ankleVal,
+      targetMin: targets.ankleAngle.min,
+      targetMax: targets.ankleAngle.max,
+      status: classifyAngleStatus(ankleVal, targets.ankleAngle, 5),
+      description: 'Knee → Ankle → Toe angle (flags heel-drop or toe-down pointing).',
     },
   };
 }
@@ -465,5 +482,136 @@ export function generateFitRecommendations(
     cockpitRationale: cockpitParts.join(' '),
     kopsAdvice: kops ? kops.assessment : null,
     overallScore,
+  };
+}
+
+/**
+ * Compares the rider's current effective cockpit stack & reach against a candidate frame
+ * and estimates the spacer stack and stem length required to replicate the same fit.
+ */
+export function compareBikeGeometry(
+  currentBike: BikeSetup,
+  candidateFrameStackMm: number,
+  candidateFrameReachMm: number,
+): GeometryComparisonResult {
+  const currentEffectiveStackMm = Math.round(
+    currentBike.frameStackMm + currentBike.spacerStackMm,
+  );
+  const currentEffectiveReachMm = Math.round(
+    currentBike.frameReachMm + currentBike.stemLengthMm + currentBike.barReachMm,
+  );
+
+  const candidateStackDeltaMm = Math.round(
+    candidateFrameStackMm - currentBike.frameStackMm,
+  );
+  const candidateReachDeltaMm = Math.round(
+    candidateFrameReachMm - currentBike.frameReachMm,
+  );
+
+  const suggestedSpacersMm = Math.max(
+    0,
+    Math.round((currentEffectiveStackMm - candidateFrameStackMm) / 5) * 5,
+  );
+  const suggestedStemMm = Math.max(
+    60,
+    Math.min(
+      140,
+      Math.round(
+        (currentEffectiveReachMm - candidateFrameReachMm - currentBike.barReachMm) / 10,
+      ) * 10,
+    ),
+  );
+
+  const parts: string[] = [];
+  if (candidateStackDeltaMm > 0) {
+    parts.push(`Candidate frame is ${candidateStackDeltaMm} mm taller (${suggestedSpacersMm} mm spacers needed).`);
+  } else if (candidateStackDeltaMm < 0) {
+    parts.push(`Candidate frame is ${Math.abs(candidateStackDeltaMm)} mm lower (${suggestedSpacersMm} mm spacers needed).`);
+  } else {
+    parts.push(`Same frame stack (${suggestedSpacersMm} mm spacers).`);
+  }
+
+  if (candidateReachDeltaMm > 0) {
+    parts.push(`Reach is +${candidateReachDeltaMm} mm longer (try ~${suggestedStemMm} mm stem).`);
+  } else if (candidateReachDeltaMm < 0) {
+    parts.push(`Reach is ${candidateReachDeltaMm} mm shorter (try ~${suggestedStemMm} mm stem).`);
+  } else {
+    parts.push(`Same frame reach (~${suggestedStemMm} mm stem).`);
+  }
+
+  return {
+    currentEffectiveStackMm,
+    currentEffectiveReachMm,
+    candidateStackDeltaMm,
+    candidateReachDeltaMm,
+    suggestedSpacersMm,
+    suggestedStemMm,
+    assessment: parts.join(' '),
+  };
+}
+
+/**
+ * Computes front/rear view symmetry metrics from MediaPipe 33-landmark pose output
+ * (shoulder tilt, hip tilt, and left/right knee-over-ankle lateral tracking).
+ */
+export function computeFrontBackSymmetry(
+  mpLandmarks: { x: number; y: number }[],
+  aspectRatio = 16 / 9,
+): SymmetryMetrics | null {
+  if (!mpLandmarks || mpLandmarks.length < 29) return null;
+  const ls = toIsotropic(mpLandmarks[11], aspectRatio);
+  const rs = toIsotropic(mpLandmarks[12], aspectRatio);
+  const lh = toIsotropic(mpLandmarks[23], aspectRatio);
+  const rh = toIsotropic(mpLandmarks[24], aspectRatio);
+  const lk = toIsotropic(mpLandmarks[25], aspectRatio);
+  const rk = toIsotropic(mpLandmarks[26], aspectRatio);
+  const la = toIsotropic(mpLandmarks[27], aspectRatio);
+  const ra = toIsotropic(mpLandmarks[28], aspectRatio);
+
+  const tiltDeg = (a: Point2D, b: Point2D) => {
+    const dx = Math.abs(b.x - a.x);
+    const dy = b.y - a.y;
+    return Number(((Math.atan2(Math.abs(dy), Math.max(1e-6, dx)) * 180) / Math.PI).toFixed(1));
+  };
+
+  const hipTiltDeg = tiltDeg(lh, rh);
+  const shoulderTiltDeg = tiltDeg(ls, rs);
+
+  // Normalized knee-to-ankle lateral offset (positive = outward, negative = inward valgus relative to hip midline)
+  const midX = (lh.x + rh.x) / 2;
+  const leftKneeTrackingOffset = Number(
+    ((lk.x - la.x) * (la.x >= midX ? 1 : -1)).toFixed(3),
+  );
+  const rightKneeTrackingOffset = Number(
+    ((rk.x - ra.x) * (ra.x >= midX ? 1 : -1)).toFixed(3),
+  );
+
+  const hipStatus: AngleStatus =
+    hipTiltDeg <= 2.5 ? 'optimal' : hipTiltDeg <= 5 ? 'borderline' : 'out_of_range';
+  const shoulderStatus: AngleStatus =
+    shoulderTiltDeg <= 2.5 ? 'optimal' : shoulderTiltDeg <= 5 ? 'borderline' : 'out_of_range';
+
+  const maxKneeOff = Math.max(
+    Math.abs(leftKneeTrackingOffset),
+    Math.abs(rightKneeTrackingOffset),
+  );
+  const kneeTrackingStatus: AngleStatus =
+    maxKneeOff <= 0.025 ? 'optimal' : maxKneeOff <= 0.05 ? 'borderline' : 'out_of_range';
+
+  const notes: string[] = [];
+  if (hipStatus !== 'optimal') notes.push(`Hip tilt (${hipTiltDeg}°) — check saddle height/level.`);
+  if (shoulderStatus !== 'optimal') notes.push(`Shoulder tilt (${shoulderTiltDeg}°) — check hood height & core balance.`);
+  if (kneeTrackingStatus !== 'optimal') notes.push('Lateral knee tracking drift detected — check cleat stance/Q-factor/insoles.');
+  if (notes.length === 0) notes.push('Symmetric hips, shoulders, and knee tracking.');
+
+  return {
+    hipTiltDeg,
+    shoulderTiltDeg,
+    leftKneeTrackingOffset,
+    rightKneeTrackingOffset,
+    hipStatus,
+    shoulderStatus,
+    kneeTrackingStatus,
+    summary: notes.join(' '),
   };
 }

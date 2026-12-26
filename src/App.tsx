@@ -729,6 +729,7 @@ export function App() {
       angles: bdcAnglesForReport,
       kops: kopsResult,
       recommendations,
+      snapshotDataUrl: activeCanvasImageSrc ?? undefined,
     };
 
     setPersisted((prev) => ({
@@ -888,6 +889,7 @@ export function App() {
         aiStatus={aiStatus}
         onLoadDemo={handleLoadDemo}
         onSaveSession={handleSaveSession}
+        onPrintReport={() => window.print()}
         onExportJson={handleExportJson}
         onImportJson={handleImportJson}
         onOpenSetup={() => setRightTab('setup')}
@@ -906,8 +908,8 @@ export function App() {
         </div>
       )}
 
-      {/* Split-pane Laptop-first Workspace */}
-      <main className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_420px] xl:grid-cols-[minmax(0,1fr)_460px] gap-3 p-3">
+      {/* Main Workspace (hidden during PDF print) */}
+      <main className="print:hidden flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_420px] xl:grid-cols-[minmax(0,1fr)_460px] gap-3 p-3">
         {/* Left Pane: Capture Controls + Interactive HTML5 Canvas + Scrubber */}
         <section className="flex flex-col min-h-[480px] lg:min-h-0 gap-2.5">
           <AnalysisToolbar
@@ -1094,6 +1096,84 @@ export function App() {
           />
         </div>
       </main>
+
+      {/* Clean Printable / PDF Fit Card */}
+      <section className="hidden print:block p-6 bg-white text-slate-900 space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-300 pb-3">
+          <div>
+            <h1 className="text-xl font-bold">RollFit Studio — Bike Fit Report</h1>
+            <p className="text-xs text-slate-600">
+              {activeRider.name} • {activeBike.name} • {new Date().toLocaleDateString()}
+            </p>
+          </div>
+          {recommendations && (
+            <div className="text-right">
+              <div className="text-xs uppercase text-slate-500">Fit Score</div>
+              <div className="text-2xl font-extrabold">{recommendations.overallScore}/100</div>
+            </div>
+          )}
+        </div>
+
+        <div className="grid grid-cols-3 gap-3 text-xs">
+          <div className="border border-slate-300 rounded p-2">
+            <strong>Rider:</strong> {activeRider.heightCm} cm / {activeRider.inseamCm} cm inseam ({activeRider.flexibility} flex, {activeRider.goal.replace('_', ' ')})
+          </div>
+          <div className="border border-slate-300 rounded p-2">
+            <strong>Bike:</strong> Stack {activeBike.frameStackMm}mm / Reach {activeBike.frameReachMm}mm / Crank {activeBike.crankLengthMm}mm
+          </div>
+          <div className="border border-slate-300 rounded p-2">
+            <strong>Cockpit:</strong> Saddle {activeBike.currentSaddleHeightMm}mm • Stem {activeBike.stemLengthMm}mm • Spacers {activeBike.spacerStackMm}mm
+          </div>
+        </div>
+
+        {activeCanvasImageSrc && (
+          <div className="border border-slate-300 rounded overflow-hidden">
+            <img src={activeCanvasImageSrc} alt="Fit snapshot" className="max-h-72 mx-auto object-contain" />
+          </div>
+        )}
+
+        {bdcAnglesForReport && (
+          <table className="w-full text-xs border-collapse border border-slate-300">
+            <thead>
+              <tr className="bg-slate-100">
+                <th className="border border-slate-300 px-2 py-1 text-left">Joint Angle</th>
+                <th className="border border-slate-300 px-2 py-1 text-right">Measured</th>
+                <th className="border border-slate-300 px-2 py-1 text-right">Target</th>
+                <th className="border border-slate-300 px-2 py-1 text-left">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {Object.values(bdcAnglesForReport).map((m) => (
+                <tr key={m.key}>
+                  <td className="border border-slate-300 px-2 py-1">{m.label}</td>
+                  <td className="border border-slate-300 px-2 py-1 text-right">{m.valueDeg}°</td>
+                  <td className="border border-slate-300 px-2 py-1 text-right">{m.targetMin}°–{m.targetMax}°</td>
+                  <td className="border border-slate-300 px-2 py-1 capitalize">{m.status.replace('_', ' ')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+
+        {recommendations && (
+          <div className="grid grid-cols-2 gap-3 text-xs">
+            <div className="border border-slate-300 rounded p-3 space-y-1">
+              <div className="font-bold">Saddle Height Adjustment</div>
+              <div>
+                {activeBike.currentSaddleHeightMm} mm → <strong>{recommendations.recommendedSaddleHeightMm} mm</strong> ({recommendations.saddleHeightDeltaMm >= 0 ? `+${recommendations.saddleHeightDeltaMm}` : recommendations.saddleHeightDeltaMm} mm)
+              </div>
+              <p className="text-slate-600">{recommendations.saddleRationale}</p>
+            </div>
+            <div className="border border-slate-300 rounded p-3 space-y-1">
+              <div className="font-bold">Cockpit Adjustment</div>
+              <div>
+                Spacers: {activeBike.spacerStackMm} → <strong>{recommendations.recommendedSpacerStackMm} mm</strong> • Stem: {activeBike.stemLengthMm} → <strong>{recommendations.recommendedStemLengthMm} mm</strong>
+              </div>
+              <p className="text-slate-600">{recommendations.cockpitRationale}</p>
+            </div>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

@@ -3,12 +3,14 @@ import {
   Activity,
   Bike,
   Download,
+  Printer,
   Save,
   Sparkles,
   Upload,
   User,
 } from 'lucide-react';
 import type { BikeSetup, RiderProfile } from '../types/fit';
+import { CacheManagerButton } from './CacheManagerButton';
 
 interface HeaderBarProps {
   rider: RiderProfile;
@@ -18,6 +20,7 @@ interface HeaderBarProps {
   aiStatus: 'idle' | 'loading' | 'ready' | 'error';
   onLoadDemo: () => void;
   onSaveSession: () => void;
+  onPrintReport: () => void;
   onExportJson: () => void;
   onImportJson: (file: File) => void;
   onOpenSetup: () => void;
@@ -31,6 +34,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   aiStatus,
   onLoadDemo,
   onSaveSession,
+  onPrintReport,
   onExportJson,
   onImportJson,
   onOpenSetup,
@@ -111,6 +115,18 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           <Save className="w-3.5 h-3.5" />
           <span>Save Fit #{sessionCount + 1}</span>
         </button>
+
+        <button
+          type="button"
+          onClick={onPrintReport}
+          className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-xs text-slate-200 cursor-pointer"
+          title="Print / Save Fit Report as PDF"
+        >
+          <Printer className="w-3.5 h-3.5 text-cyan-400" />
+          <span className="hidden xl:inline">PDF</span>
+        </button>
+
+        <CacheManagerButton />
 
         <div className="flex items-center border border-slate-800 rounded-lg overflow-hidden bg-slate-900/80">
           <button
